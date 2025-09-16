@@ -1,0 +1,491 @@
+import axios from 'axios';
+import { DLPIncident, AIInsight } from '@shared/api';
+import { MongoClient, Db, Collection } from 'mongodb';
+
+interface AIInsightDocument {
+  _id?: string;
+  alertId: number;
+  insight: AIInsight;
+  processedAt: Date;
+  model: string;
+  version: string;
+}
+
+class AIAgentOrchestrator {
+  private baseUrl: string;
+  private model: string;
+  private mongoClient: MongoClient | null = null;
+  private db: Db | null = null;
+  private insightsCollection: Collection<AIInsightDocument> | null = null;
+  private alertCache = new Map<number, AIInsight>(); // In-memory cache for session
+  
+  constructor() {
+    this.baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434';
+    this.model = process.env.OLLAMA_MODEL || 'llama3.2:3b';
+    
+    // Initialize database and start background processing
+    this.initializeDatabase().then(() => {
+      this.startBackgroundProcessing();
+    });
+    
+    console.log('🤖 AI Agent Orchestrator initialized with automatic processing');
+  }
+
+  private async startBackgroundProcessing(): Promise<void> {
+    try {
+      console.log('🚀 Starting automatic background processing for all DLP incidents...');
+      
+      // Load all DLP incidents
+      const { readFileSync } = await import('fs');
+      const { join } = await import('path');
+      
+      const dataPath = join(process.cwd(), 'server', 'data', 'dlp-incidents.json');
+      const incidents = JSON.parse(readFileSync(dataPath, 'utf-8'));
+      
+      console.log(`📊 Found ${incidents.length} DLP incidents to process`);
+      
+      // Process in batches to avoid overwhelming the system
+      const batchSize = 5;
+      let processed = 0;
+      
+      for (let i = 0; i < incidents.length; i += batchSize) {
+        const batch = incidents.slice(i, i + batchSize);
+        
+        // Process batch in parallel
+        const promises = batch.map(async (incident: any) => {
+          if (!this.alertCache.has(incident.ID)) {
+            console.log(`🤖 Auto-processing alert ${incident.ID} in background...`);
+            await this.processAlert(incident);
+            processed++;
+          } else {
+            console.log(`📋 Alert ${incident.ID} already processed, skipping`);
+          }
+        });
+        
+        await Promise.all(promises);
+        
+        // Small delay between batches to prevent overload
+        if (i + batchSize < incidents.length) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+      }
+      
+      console.log(`✅ Background processing completed! Processed ${processed} new alerts, ${this.alertCache.size} total cached`);
+    } catch (error) {
+      console.error('❌ Background processing failed:', error);
+    }
+  }
+
+  private async initializeDatabase(): Promise<void> {
+    try {
+      const mongoUri = process.env.MONGODB_URI;
+      
+      if (!mongoUri || mongoUri === 'mongodb://localhost:27017/soc_dashboard') {
+        // Use file-based fallback for local development
+        console.log('📁 Using file-based storage for AI insights (MongoDB not configured)');
+        await this.initializeFileStorage();
+        return;
+      }
+      
+      this.mongoClient = new MongoClient(mongoUri);
+      
+      await this.mongoClient.connect();
+      this.db = this.mongoClient.db('soc_dashboard');
+      this.insightsCollection = this.db.collection<AIInsightDocument>('ai_insights');
+      
+      // Create index on alertId for faster lookups
+      await this.insightsCollection.createIndex({ alertId: 1 }, { unique: true });
+      
+      // Load existing insights into memory cache
+      await this.loadInsightsFromDatabase();
+      
+      console.log(`📊 MongoDB connected - ${this.alertCache.size} AI insights loaded from database`);
+    } catch (error) {
+      console.error('❌ MongoDB connection failed:', error);
+      console.log('📁 Falling back to file-based storage');
+      await this.initializeFileStorage();
+    }
+  }
+
+  private async initializeFileStorage(): Promise<void> {
+    const { readFileSync, writeFileSync, existsSync, mkdirSync } = await import('fs');
+    const { join } = await import('path');
+    
+    const dataDir = join(process.cwd(), 'server', 'data');
+    const insightsFile = join(dataDir, 'ai-insights.json');
+    
+    // Ensure data directory exists
+    if (!existsSync(dataDir)) {
+      mkdirSync(dataDir, { recursive: true });
+    }
+    
+    try {
+      if (existsSync(insightsFile)) {
+        const fileContent = readFileSync(insightsFile, 'utf-8');
+        const insights: Record<number, AIInsight> = JSON.parse(fileContent);
+        
+        for (const [alertId, insight] of Object.entries(insights)) {
+          this.alertCache.set(parseInt(alertId), insight);
+        }
+        
+        console.log(`📂 Loaded ${this.alertCache.size} AI insights from file storage`);
+      }
+    } catch (error) {
+      console.warn('⚠️ Could not load existing insights, starting fresh:', error);
+    }
+  }
+
+  private async loadInsightsFromDatabase(): Promise<void> {
+    if (!this.insightsCollection) return;
+    
+    try {
+      const insights = await this.insightsCollection.find({}).toArray();
+      
+      for (const doc of insights) {
+        this.alertCache.set(doc.alertId, doc.insight);
+      }
+      
+      console.log(`📂 Loaded ${insights.length} AI insights from MongoDB`);
+    } catch (error) {
+      console.error('❌ Failed to load insights from database:', error);
+    }
+  }
+
+  private async saveInsightToDatabase(alertId: number, insight: AIInsight): Promise<void> {
+    // Try MongoDB first
+    if (this.insightsCollection) {
+      try {
+        const document: AIInsightDocument = {
+          alertId,
+          insight,
+          processedAt: new Date(),
+          model: this.model,
+          version: '1.0'
+        };
+        
+        await this.insightsCollection.replaceOne(
+          { alertId },
+          document,
+          { upsert: true }
+        );
+        
+        console.log(`💾 AI insight for alert ${alertId} saved to MongoDB`);
+        return;
+      } catch (error) {
+        console.error(`❌ Failed to save insight for alert ${alertId} to MongoDB:`, error);
+      }
+    }
+    
+    // Fallback to file storage
+    await this.saveInsightToFile(alertId, insight);
+  }
+
+  private async saveInsightToFile(alertId: number, insight: AIInsight): Promise<void> {
+    try {
+      const { readFileSync, writeFileSync, existsSync } = await import('fs');
+      const { join } = await import('path');
+      
+      const dataDir = join(process.cwd(), 'server', 'data');
+      const insightsFile = join(dataDir, 'ai-insights.json');
+      
+      let allInsights: Record<number, AIInsight> = {};
+      
+      // Load existing insights
+      if (existsSync(insightsFile)) {
+        try {
+          const fileContent = readFileSync(insightsFile, 'utf-8');
+          allInsights = JSON.parse(fileContent);
+        } catch (error) {
+          console.warn('Could not parse existing insights file, creating new one');
+        }
+      }
+      
+      // Add/update insight
+      allInsights[alertId] = insight;
+      
+      // Save back to file
+      writeFileSync(insightsFile, JSON.stringify(allInsights, null, 2), 'utf-8');
+      console.log(`💾 AI insight for alert ${alertId} saved to file storage - Confidence: ${insight.confidence}%, Severity: ${insight.aiSeverity}`);
+      
+    } catch (error) {
+      console.error(`❌ Failed to save insight for alert ${alertId} to file:`, error);
+    }
+  }
+
+  private cleanCache(): void {
+    // No need for cache expiration - permanent storage
+    // Cache is persisted to disk and loaded on restart
+    console.log(`📊 Cache status: ${this.alertCache.size} permanently stored AI insights`);
+  }
+
+  async processAlert(incident: DLPIncident): Promise<AIInsight> {
+    // Check cache first - once processed, never process again
+    const cached = this.alertCache.get(incident.ID);
+    if (cached) {
+      console.log(`📋 ✅ CACHE HIT: Using cached analysis for alert ${incident.ID} - Confidence: ${cached.confidence}%, Severity: ${cached.aiSeverity}`);
+      return cached;
+    }
+
+    const startTime = Date.now();
+    console.log(`🚨 CACHE MISS: Generating NEW analysis for alert ${incident.ID} - this should only happen once per alert!`);
+    
+    try {
+      console.log(`🤖 Processing alert ${incident.ID} with AI analysis...`);
+      
+      // Create comprehensive analysis prompt
+      const prompt = this.createAnalysisPrompt(incident);
+      
+      // Call Ollama for analysis
+      const response = await this.callOllama(prompt);
+      
+      // Generate structured insights
+      const aiInsights = this.parseResponse(response, incident);
+      
+      // Cache in memory and save to MongoDB
+      this.alertCache.set(incident.ID, aiInsights);
+      
+      // Save to MongoDB database immediately after processing
+      await this.saveInsightToDatabase(incident.ID, aiInsights);
+
+      const processingTime = Date.now() - startTime;
+      console.log(`✅ Alert ${incident.ID} permanently cached (${processingTime}ms) - Cache size: ${this.alertCache.size}`);
+      
+      return aiInsights;
+    } catch (error) {
+      console.error(`❌ Failed to process alert ${incident.ID}:`, error);
+      // Return fallback insights
+      return this.generateFallbackInsights(incident);
+    }
+  }
+
+  // Method to close MongoDB connection
+  public async closeDatabase(): Promise<void> {
+    if (this.mongoClient) {
+      await this.mongoClient.close();
+      console.log('💾 MongoDB connection closed');
+    }
+  }
+
+  // Get cache statistics
+  public async getCacheStats(): Promise<{ memoryCache: number, database: number, connected: boolean }> {
+    let databaseCount = 0;
+    let connected = false;
+    
+    if (this.insightsCollection) {
+      try {
+        databaseCount = await this.insightsCollection.countDocuments();
+        connected = true;
+      } catch (error) {
+        console.error('Error getting database stats:', error);
+      }
+    }
+    
+    return {
+      memoryCache: this.alertCache.size,
+      database: databaseCount,
+      connected
+    };
+  }
+
+  private createAnalysisPrompt(incident: DLPIncident): string {
+    return `You are a senior cybersecurity analyst with expertise in Data Loss Prevention. Analyze this DLP incident and make intelligent decisions about severity and confidence based on the actual risk factors present.
+
+**IMPORTANT**: Your AI severity assessment should be independent of the original tool severity. Make your own decision based on the actual threat level.
+
+Incident Data:
+${JSON.stringify(incident, null, 2)}
+
+**SEVERITY GUIDELINES:**
+- Critical: Confirmed sensitive data exfiltration to external/untrusted destinations, regulatory violations (PII/PHI/PCI), large data volumes, suspicious user behavior patterns
+- High: Sensitive data to semi-trusted destinations, policy violations with business impact, medium data volumes, repeated incidents by same user
+- Medium: Internal data movement violations, small volumes of sensitive data, first-time violations, unclear intent
+- Low: False positives, legitimate business use cases, minimal risk destinations, very small data volumes
+
+**CONFIDENCE GUIDELINES:**
+- 90-100%: Clear evidence, definitive patterns, high-confidence detection rules matched
+- 70-89%: Strong indicators, some ambiguity in context or intent
+- 50-69%: Mixed signals, moderate uncertainty about true risk
+- 30-49%: Significant uncertainty, conflicting indicators
+- 10-29%: High uncertainty, likely false positive
+
+Analyze the incident content, user behavior, destinations, data types, and context to determine both severity and confidence independently.
+
+Respond with ONLY valid JSON in this exact format:
+{
+  "severity": "Low|Medium|High|Critical",
+  "confidence": 85,
+  "whatHappened": "Clear explanation of what occurred in this incident",
+  "whyItMatters": "Business impact and why this is significant", 
+  "suggestedSteps": ["Step 1", "Step 2", "Step 3", "Step 4"],
+  "analystActions": ["Escalate to L2", "Contain Threat", "Mark False Positive", "Assign to IR Team"]
+}
+
+Focus your analysis on:
+1. **Data Classification**: Type and sensitivity of data involved
+2. **Destination Analysis**: Internal vs external, trusted vs untrusted domains
+3. **User Context**: Behavior patterns, job role, access patterns
+4. **Volume & Impact**: Amount of data, potential business/compliance impact
+5. **Intent Assessment**: Malicious vs accidental vs legitimate business use
+6. **Detection Quality**: How reliable are the triggering rules/patterns
+
+Make independent, intelligent decisions about both severity and confidence based on actual risk assessment.`;
+  }
+
+  private async callOllama(prompt: string): Promise<string> {
+    try {
+      const response = await axios.post(`${this.baseUrl}/api/generate`, {
+        model: this.model,
+        prompt,
+        stream: false,
+        options: {
+          temperature: 0.01, // Very low temperature for consistency
+          top_p: 0.8,
+          repeat_penalty: 1.0,
+          seed: 42 // Fixed seed for deterministic results
+        }
+      });
+
+      return response.data.response;
+    } catch (error) {
+      console.error('❌ Ollama API call failed:', error);
+      throw error;
+    }
+  }
+
+  private parseResponse(response: string, incident: DLPIncident): AIInsight {
+    try {
+      // Try to extract JSON from response
+      const jsonMatch = response.match(/\{[\s\S]*\}/);
+      let parsedResponse;
+      
+      if (jsonMatch) {
+        parsedResponse = JSON.parse(jsonMatch[0]);
+      } else {
+        throw new Error('No JSON found in response');
+      }
+
+      // Generate AI insights
+      return this.createAIInsight(incident, parsedResponse);
+    } catch (error) {
+      console.warn('⚠️ Failed to parse AI response, using fallback:', error);
+      return this.generateFallbackInsights(incident);
+    }
+  }
+
+  private createAIInsight(incident: DLPIncident, analysis: any): AIInsight {
+    // Calculate SLA based on AI severity
+    const aiSeverity = analysis.severity || incident.Severity;
+    const slaMinutes = this.calculateSLA(aiSeverity);
+    const currentTime = new Date();
+    const slaExpiry = new Date(currentTime.getTime() + slaMinutes * 60000);
+
+    return {
+      id: `ai-${incident.ID}-${Date.now()}`,
+      alertId: `ALT-2025-${incident.ID.toString().padStart(6, '0')}`,
+      sourceSystem: this.mapChannelToSystem(incident.Channel),
+      toolSeverity: incident.Severity,
+      aiSeverity: aiSeverity,
+      slaTimer: this.formatTimeRemaining(slaMinutes),
+      slaExpires: slaExpiry.toLocaleTimeString('en-US', { 
+        hour12: false, 
+        timeZone: 'UTC',
+        timeZoneName: 'short'
+      }),
+      confidence: typeof analysis.confidence === 'number' ? Math.max(10, Math.min(100, analysis.confidence)) : 75,
+      whatHappened: analysis.whatHappened || this.generateDefaultWhatHappened(incident),
+      whyItMatters: analysis.whyItMatters || this.generateDefaultWhyItMatters(incident),
+      suggestedSteps: analysis.suggestedSteps || this.generateDefaultSteps(incident),
+      analystActions: analysis.analystActions || ['Escalate to L2', 'Contain Threat', 'Mark False Positive', 'Assign to IR Team']
+    };
+  }
+
+  private generateFallbackInsights(incident: DLPIncident): AIInsight {
+    console.log(`🔧 Generating fallback insights for alert ${incident.ID}`);
+    
+    return {
+      id: `ai-${incident.ID}-${Date.now()}`,
+      alertId: `ALT-2025-${incident.ID.toString().padStart(6, '0')}`,
+      sourceSystem: this.mapChannelToSystem(incident.Channel),
+      toolSeverity: incident.Severity,
+      aiSeverity: incident.Severity,
+      slaTimer: this.formatTimeRemaining(this.calculateSLA(incident.Severity)),
+      slaExpires: new Date(Date.now() + this.calculateSLA(incident.Severity) * 60000).toLocaleTimeString('en-US', { 
+        hour12: false, 
+        timeZone: 'UTC',
+        timeZoneName: 'short'
+      }),
+      confidence: 70,
+      whatHappened: this.generateDefaultWhatHappened(incident),
+      whyItMatters: this.generateDefaultWhyItMatters(incident),
+      suggestedSteps: this.generateDefaultSteps(incident),
+      analystActions: ['Escalate to L2', 'Contain Threat', 'Mark False Positive', 'Assign to IR Team']
+    };
+  }
+
+  private calculateSLA(severity: string): number {
+    const slaMap: { [key: string]: number } = {
+      'Critical': 15,  // 15 minutes
+      'High': 60,      // 1 hour
+      'Medium': 240,   // 4 hours
+      'Low': 480       // 8 hours
+    };
+    return slaMap[severity] || 240;
+  }
+
+  private formatTimeRemaining(minutes: number): string {
+    if (minutes < 60) return `00:${minutes.toString().padStart(2, '0')}:00`;
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return `${hours.toString().padStart(2, '0')}:${remainingMinutes.toString().padStart(2, '0')}:00`;
+  }
+
+  private mapChannelToSystem(channel: string): string {
+    const channelMap: { [key: string]: string } = {
+      'Email': 'Office 365',
+      'Cloud Storage': 'Microsoft 365',
+      'Endpoint Https': 'Endpoint DLP',
+      'Web Upload': 'Web Gateway',
+      'USB Device': 'Endpoint DLP'
+    };
+    return channelMap[channel] || 'DLP System';
+  }
+
+  private generateDefaultWhatHappened(incident: DLPIncident): string {
+    const dataType = incident["Violation Triggers"].includes('xxx-xx') ? 'Social Security Numbers' : 'Credit Card Data';
+    const actionTaken = incident.Action === 'Blocked' ? 'was automatically blocked' : 'was detected and logged';
+    
+    return `Suspicious ${incident.Channel.toLowerCase()} activity detected from ${incident.Source} containing ${dataType}. The ${incident["File Name"]} file with ${incident["Maximum Matches"]} sensitive data matches ${actionTaken} by behavioral analysis. User attempted to send data to ${incident.Destination}, triggering potential credential harvesting attempt.`;
+  }
+
+  private generateDefaultWhyItMatters(incident: DLPIncident): string {
+    const isExternal = !['microsoft.com', 'sharepoint.com', 'teams.microsoft.com'].includes(incident.Destination);
+    const dataType = incident["Violation Triggers"].includes('xxx-xx') ? 'PII data' : 'financial information';
+    
+    if (isExternal) {
+      return `This appears to be a targeted phishing attack against a finance department user with access to sensitive ${dataType}. The attack vector and timing suggest potential advanced persistent threat (APT) activity.`;
+    } else {
+      return `While the destination appears internal, the volume and pattern of ${dataType} access raises concerns about potential insider threat or compromised account activity.`;
+    }
+  }
+
+  private generateDefaultSteps(incident: DLPIncident): string[] {
+    const isBlocked = incident.Action === 'Blocked';
+    const isExternal = !['microsoft.com', 'sharepoint.com', 'teams.microsoft.com'].includes(incident.Destination);
+    
+    const steps = [`Block sender IP: 192.168.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`];
+    
+    if (isExternal) {
+      steps.push(`Quarantine device: ${incident.Source.split(',')[1]?.trim() || 'WS-FINANCE-05'}`);
+    }
+    
+    steps.push(`Notify user: ${incident.Source}`);
+    
+    if (!isBlocked) {
+      steps.push(`Force password reset`);
+    }
+    
+    return steps.slice(0, 4);
+  }
+}
+
+export default new AIAgentOrchestrator();

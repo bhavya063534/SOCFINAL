@@ -1,0 +1,51 @@
+{
+  "mepanibhavya@gmail.com": {
+    "username": "mepanibhavya@gmail.com",
+    "name": "bhavya mepani",
+    "role": "analyst",
+    "salt": "bisw4hvtxv",
+    "hash": "24e52cfd3e19baf60d980c2f02c41afbfc4f7ec959fac300ffd9d13c49d22c07"
+  },
+  "bhavyamepnai@gmail.com": {
+    "username": "bhavyamepnai@gmail.com",
+    "name": "bhavya mepani",
+    "role": "analyst",
+    "salt": "n69zl5f0249",
+    "hash": "61545907c428b829a278bd2bd300c1a563fe7420acdaf8f7f8ebcc1a76c4708c"
+  },
+  "admin@123": {
+    "username": "admin@123",
+    "name": "Tirth",
+    "role": "analyst",
+    "salt": "a48hzssuyxd",
+    "hash": "0611cbae1ac83922d9fcb6aaa451aff3523ce6820d0d608787508711bbeb74ed"
+  },
+  "admin@09": {
+    "username": "admin@09",
+    "name": "T",
+    "role": "analyst",
+    "salt": "q7a3ltbi7tk",
+    "hash": "72067aeb696f705cfd3a604477f339a78b9bae364f92e9ba4fcf3b66413dbf59"
+  },
+  "admin@ts": {
+    "username": "admin@ts",
+    "name": "admin",
+    "role": "analyst",
+    "salt": "vqsy4a28aeo",
+    "hash": "a8de3934f76ee15c29f416739b634cad0b6894cf4934b45b8a868c953d3123a1"
+  },
+  "admin@soc1": {
+    "username": "admin@soc1",
+    "name": "Tirthshah",
+    "role": "analyst",
+    "salt": "7t0q452souh",
+    "hash": "34653585e4a35998a16ad8e046f2685119c46faada3b60f38705d72f3f17abca"
+  },
+  "admin@soctk": {
+    "username": "admin@soctk",
+    "name": "TIrth",
+    "role": "analyst",
+    "salt": "3woupvz2xlg",
+    "hash": "c03427a21d484a1017eb6cbe902ddb6ed49643a0483d6ac616febebd80a165e0"
+  }
+}

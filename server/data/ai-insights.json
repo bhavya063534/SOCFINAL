@@ -1,0 +1,324 @@
+{
+  "40787855589": {
+    "id": "ai-40787855589-deterministic",
+    "alertId": "ALT-2025-40787855589",
+    "sourceSystem": "Endpoint Https",
+    "toolSeverity": "Medium",
+    "aiSeverity": "High",
+    "slaTimer": "04:00:00",
+    "slaExpires": "11:58:43 UTC",
+    "confidence": 70,
+    "whatHappened": "A file named September Use and Occupancy.pdf, with a size of 4.1 bytes, was transmitted from an endpoint to www.microsoft.com, which is a trusted destination. The file contains a Social Security Number (xxx-xx-4545), which is a sensitive data type. This incident is classified as a medium severity event due to the presence of PII data and the small file size.",
+    "whyItMatters": "The transmission of PII data to a trusted destination poses a moderate risk to the organization. Although the file size is small, the presence of sensitive data requires attention to ensure that it is not being exfiltrated unintentionally. This incident highlights the need for ongoing monitoring and review of endpoint activity to prevent potential data breaches.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855590": {
+    "id": "ai-40787855590-deterministic",
+    "alertId": "ALT-2025-40787855590",
+    "sourceSystem": "Office 365",
+    "toolSeverity": "Critical",
+    "aiSeverity": "High",
+    "slaTimer": "04:00:00",
+    "slaExpires": "12:10:31 UTC",
+    "confidence": 76,
+    "whatHappened": "Sensitive data (SSN) was detected in an email sent to an external domain (outlook.com) with a small file size (99 bytes).",
+    "whyItMatters": "The incident poses a moderate risk to the organization's data security, as sensitive information was transmitted to an external domain, potentially exposing the company to data breaches or unauthorized access.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855591": {
+    "id": "ai-40787855591-deterministic",
+    "alertId": "ALT-2025-40787855591",
+    "sourceSystem": "Web Upload",
+    "toolSeverity": "Critical",
+    "aiSeverity": "Critical",
+    "slaTimer": "02:00:00",
+    "slaExpires": "10:12:32 UTC",
+    "confidence": 89,
+    "whatHappened": "A user, Christopher Lee, uploaded a 33.8KB file (Spreadsheet.xlsx) to a partner-site.com, which triggered a policy violation for US Social Security Numbers (SSN) detection. The file size is moderate, and the destination is a semi-trusted external domain.",
+    "whyItMatters": "This incident poses a moderate risk to sensitive data, as the SSN was detected in a file uploaded to an external domain. Although the file size is not large, the presence of PII in an external upload warrants further investigation and potential mitigation to prevent data exfiltration.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855592": {
+    "id": "ai-40787855592-deterministic",
+    "alertId": "ALT-2025-40787855592",
+    "sourceSystem": "Office 365",
+    "toolSeverity": "Low",
+    "aiSeverity": "Medium",
+    "slaTimer": "08:00:00",
+    "slaExpires": "16:14:27 UTC",
+    "confidence": 60,
+    "whatHappened": "Sensitive data (Data.csv) was sent via email to a semi-trusted destination (aws.amazon.com) with a file size of 64 bytes, which is considered a moderate volume. This incident triggers the Email Content Scan policy and is a policy violation.",
+    "whyItMatters": "This incident poses a moderate risk to the organization's data security, as sensitive data is being sent to a semi-trusted destination. Although the file size is small, the incident still requires attention to prevent potential data exfiltration or unauthorized access.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855593": {
+    "id": "ai-40787855593-deterministic",
+    "alertId": "ALT-2025-40787855593",
+    "sourceSystem": "Cloud Storage",
+    "toolSeverity": "Critical",
+    "aiSeverity": "Critical",
+    "slaTimer": "02:00:00",
+    "slaExpires": "10:16:21 UTC",
+    "confidence": 83,
+    "whatHappened": "A file named Proposal.docx containing credit card information (****-****-****-9245) was detected in the Cloud Storage channel and sent to teams.microsoft.com, a semi-trusted destination.",
+    "whyItMatters": "This incident poses a moderate risk to sensitive data, as the credit card information was transmitted to a business team, potentially exposing it to unauthorized access. The business impact is significant, as this could lead to a data breach and compromise customer trust.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855594": {
+    "id": "ai-40787855594-deterministic",
+    "alertId": "ALT-2025-40787855594",
+    "sourceSystem": "Office 365",
+    "toolSeverity": "High",
+    "aiSeverity": "High",
+    "slaTimer": "04:00:00",
+    "slaExpires": "12:18:24 UTC",
+    "confidence": 75,
+    "whatHappened": "A sensitive credit card number was detected in an email sent to a semi-trusted destination (box.com) with a small file size (79.8 bytes).",
+    "whyItMatters": "This incident poses a moderate risk to the business, as sensitive data was sent to an external domain, potentially exposing the company to data breaches or unauthorized access.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855595": {
+    "id": "ai-40787855595-deterministic",
+    "alertId": "ALT-2025-40787855595",
+    "sourceSystem": "Cloud Storage",
+    "toolSeverity": "High",
+    "aiSeverity": "Critical",
+    "slaTimer": "02:00:00",
+    "slaExpires": "10:20:28 UTC",
+    "confidence": 83,
+    "whatHappened": "A sensitive file named Payroll.csv, containing credit card information, was detected being transferred to a semi-trusted destination (www.microsoft.com) via cloud storage. The file size is 19 bytes, which is considered small.",
+    "whyItMatters": "This incident poses a moderate risk to the organization's sensitive data, as credit card information is being transferred to an external domain. Although the file size is small, the policy violation and potential data exfiltration warrant further investigation and mitigation efforts.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855596": {
+    "id": "ai-40787855596-deterministic",
+    "alertId": "ALT-2025-40787855596",
+    "sourceSystem": "Office 365",
+    "toolSeverity": "High",
+    "aiSeverity": "Medium",
+    "slaTimer": "08:00:00",
+    "slaExpires": "16:22:32 UTC",
+    "confidence": 63,
+    "whatHappened": "A sensitive file (Contract.pdf) was sent via email to an external destination (google.com) in a potentially unauthorized manner, violating policy. The file size is small (50.5 bytes), but the destination is external and the policy was violated.",
+    "whyItMatters": "This incident may indicate a data exfiltration attempt or a policy violation, which could compromise sensitive business information and lead to potential data breaches or regulatory issues.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855597": {
+    "id": "ai-40787855597-deterministic",
+    "alertId": "ALT-2025-40787855597",
+    "sourceSystem": "USB Device",
+    "toolSeverity": "Critical",
+    "aiSeverity": "Medium",
+    "slaTimer": "08:00:00",
+    "slaExpires": "16:24:45 UTC",
+    "confidence": 69,
+    "whatHappened": "A user, Jennifer Martinez, transferred a 3.7KB file named Budget.xlsx from a USB device to Dropbox.com, which is a semi-trusted destination. This incident is classified as High severity due to the transfer of sensitive data to an external domain, despite the small file size.",
+    "whyItMatters": "This incident poses a moderate risk to the organization, as sensitive data has been transferred to an external domain. Although the file size is small, the fact that it was transferred to Dropbox.com, a semi-trusted destination, increases the risk of data exfiltration. Further investigation is required to determine the intent behind this transfer and to prevent similar incidents in the future.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855598": {
+    "id": "ai-40787855598-deterministic",
+    "alertId": "ALT-2025-40787855598",
+    "sourceSystem": "Web Upload",
+    "toolSeverity": "High",
+    "aiSeverity": "Medium",
+    "slaTimer": "08:00:00",
+    "slaExpires": "16:30:30 UTC",
+    "confidence": 66,
+    "whatHappened": "A sensitive file containing a US Social Security Number (SSN) was uploaded to Dropbox, a semi-trusted destination, with a file size of 77.6 bytes. This incident triggers a policy violation related to SSN detection.",
+    "whyItMatters": "The exfiltration of sensitive data, such as an SSN, to an external domain poses a significant risk to the organization's data security and compliance. This incident requires immediate attention to prevent potential data breaches and maintain regulatory compliance.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855599": {
+    "id": "ai-40787855599-deterministic",
+    "alertId": "ALT-2025-40787855599",
+    "sourceSystem": "Endpoint Https",
+    "toolSeverity": "Medium",
+    "aiSeverity": "Critical",
+    "slaTimer": "02:00:00",
+    "slaExpires": "10:30:56 UTC",
+    "confidence": 82,
+    "whatHappened": "Sensitive data (SSN) was detected being sent to an external vendor (external-vendor.com) via an HTTPS channel from an endpoint, violating the policy of blocking confidential data to external domains.",
+    "whyItMatters": "This incident poses a moderate risk to the organization's data security, as sensitive information is being transmitted to an external destination, potentially exposing the company to data breaches or unauthorized access.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855600": {
+    "id": "ai-40787855600-deterministic",
+    "alertId": "ALT-2025-40787855600",
+    "sourceSystem": "Office 365",
+    "toolSeverity": "Medium",
+    "aiSeverity": "Medium",
+    "slaTimer": "08:00:00",
+    "slaExpires": "16:33:06 UTC",
+    "confidence": 60,
+    "whatHappened": "An outbound email was sent from Joshua Hill to a Gmail account with a 3.7KB file named Archive.zip. The email content was scanned, but the file size is small and the destination is external, which triggered a policy violation.",
+    "whyItMatters": "This incident has a moderate risk of data exfiltration, but the file size is small and the destination is external, which reduces the severity. Further investigation is required to determine the intent and potential impact on the business.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855601": {
+    "id": "ai-40787855601-deterministic",
+    "alertId": "ALT-2025-40787855601",
+    "sourceSystem": "Office 365",
+    "toolSeverity": "High",
+    "aiSeverity": "High",
+    "slaTimer": "04:00:00",
+    "slaExpires": "12:35:21 UTC",
+    "confidence": 72,
+    "whatHappened": "Sensitive data (Employee_Data.csv) was detected in an email sent by Jonathan Nelson to google.com, which is a semi-trusted destination. The file size is 83.1 bytes, which is considered small. The policy violations include Credit Card Detection and Card Holder Data.",
+    "whyItMatters": "This incident poses a moderate risk to the business, as sensitive data was sent to an external domain. Although the file size is small, the fact that it was sent to a semi-trusted destination and the policy violations make it a concerning incident.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  },
+  "40787855602": {
+    "id": "ai-40787855602-deterministic",
+    "alertId": "ALT-2025-40787855602",
+    "sourceSystem": "Cloud Storage",
+    "toolSeverity": "High",
+    "aiSeverity": "Critical",
+    "slaTimer": "02:00:00",
+    "slaExpires": "10:38:09 UTC",
+    "confidence": 84,
+    "whatHappened": "Sensitive credit card data (Credit Card Detection) was exfiltrated to an external vendor (external-vendor.com) via Cloud Storage, violating policies for monitoring and data protection.",
+    "whyItMatters": "This incident poses a significant risk to the organization's data security and compliance, potentially exposing sensitive customer information to unauthorized parties.",
+    "suggestedSteps": [
+      "Validate if any personal information is shared externally",
+      "Was the data shared through encrypted channel? TLS/encrypted email - If no, report the incident to Data Breach Team - If yes, please check the business justification for sharing the personal information",
+      "Validate the business process by asking user to share an SOP approved by BU Head and compliance team covering the process"
+    ],
+    "analystActions": [
+      "Escalate to L2",
+      "Contain Threat",
+      "Mark False Positive",
+      "Assign to IR Team"
+    ]
+  }
+}
